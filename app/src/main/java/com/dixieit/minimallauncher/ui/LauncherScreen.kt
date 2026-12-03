@@ -141,11 +141,9 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
                     )
                 }
 
-                // Indicatore grande della lettera attiva, accanto al dito durante il trascinamento
-                AnimatedVisibility(
+                LetterBubble(
                     visible = dragY != null,
-                    enter = fadeIn() + scaleIn(initialScale = 0.6f),
-                    exit = fadeOut() + scaleOut(targetScale = 0.6f),
+                    letter = selection,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset {
@@ -155,22 +153,33 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
                                 y = (lastDragY - half).roundToInt(),
                             )
                         },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(BubbleSize)
-                            .background(Color.White.copy(alpha = 0.92f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = selection,
-                            color = Color.Black,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
+                )
             }
+        }
+    }
+}
+
+/** Indicatore grande della lettera attiva, mostrato accanto al dito durante il trascinamento. */
+@Composable
+private fun LetterBubble(visible: Boolean, letter: String, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + scaleIn(initialScale = 0.6f),
+        exit = fadeOut() + scaleOut(targetScale = 0.6f),
+        modifier = modifier,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(BubbleSize)
+                .background(Color.White.copy(alpha = 0.92f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = letter,
+                color = Color.Black,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
