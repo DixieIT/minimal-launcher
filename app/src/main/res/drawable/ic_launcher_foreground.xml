@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona: tre righe a sinistra (lista) e una colonna di punti a destra (barra alfabetica) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,40h26a2,2 0,0 1,0 4h-26a2,2 0,0 1,0 -4z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,52h20a2,2 0,0 1,0 4h-20a2,2 0,0 1,0 -4z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,64h24a2,2 0,0 1,0 4h-24a2,2 0,0 1,0 -4z" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M72,42m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M72,50m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M72,58m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M72,66m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+</vector>
