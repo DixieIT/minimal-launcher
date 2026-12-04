@@ -43,6 +43,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _browsing = MutableStateFlow(false)
     val browsing: StateFlow<Boolean> = _browsing.asStateFlow()
 
+    /** true mentre si riordinano i preferiti (pressione prolungata su un'area vuota della home). */
+    private val _reordering = MutableStateFlow(false)
+    val reordering: StateFlow<Boolean> = _reordering.asStateFlow()
+
     /** Testo digitato nella barra di ricerca del cassetto. */
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -79,6 +83,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _drawerOpen.value = true
     }
 
+    fun startReordering() {
+        _browsing.value = false
+        _reordering.value = true
+    }
+
+    fun stopReordering() {
+        _reordering.value = false
+    }
+
+    /** Scambia di posto due preferiti (usato mentre se ne trascina uno). */
+    fun swapFavorites(keyA: String, keyB: String) {
+        val list = _favoriteKeys.value.toMutableList()
+        val a = list.indexOf(keyA)
+        val b = list.indexOf(keyB)
+        if (a < 0 || b < 0) return
+        list[a] = keyB
+        list[b] = keyA
+        _favoriteKeys.value = list
+        favoritesStore.save(list)
+    }
+
     fun startBrowsing() {
         _browsing.value = true
     }
@@ -87,6 +112,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun goHome() {
         _drawerOpen.value = false
         _browsing.value = false
+        _reordering.value = false
         _query.value = ""
     }
 

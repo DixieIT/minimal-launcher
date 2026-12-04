@@ -13,4 +13,5 @@
     <string name="tomorrow">Domani</string>
     <string name="now">Ora</string>
     <string name="enable_music_widget">♪  Tocca per attivare il widget musica</string>
+    <string name="reorder_done">Fatto</string>
 </resources>

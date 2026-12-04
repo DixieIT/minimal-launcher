@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +41,9 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -64,6 +67,7 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
     val drawerOpen by viewModel.drawerOpen.collectAsState()
     val query by viewModel.query.collectAsState()
     val browsing by viewModel.browsing.collectAsState()
+    val reordering by viewModel.reordering.collectAsState()
 
     val favorites = remember(apps, favoriteKeys) {
         val byKey = apps.associateBy { it.key }
@@ -85,6 +89,7 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
             favorites = favorites,
             favoriteKeys = favoriteKeys,
             browsing = browsing,
+            reordering = reordering,
             viewModel = viewModel,
             modifier = Modifier
                 .alpha(homeAlpha)
@@ -118,10 +123,12 @@ private fun HomeContent(
     favorites: List<AppInfo>,
     favoriteKeys: List<String>,
     browsing: Boolean,
+    reordering: Boolean,
     viewModel: LauncherViewModel,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val listState = rememberInfiniteListState(apps.size)
     val entries = remember(apps) { LauncherViewModel.sidebarEntries(apps) }
     val currentLetter by remember(apps, listState) {
@@ -147,6 +154,18 @@ private fun HomeContent(
     Column(
         modifier = modifier
             .fillMaxSize()
+            // Pressione prolungata su un'area vuota: riordina i preferiti; un tocco esce
+            .pointerInput(browsing, reordering, favorites.size) {
+                detectTapGestures(
+                    onLongPress = {
+                        if (!browsing && !reordering && favorites.size > 1) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.startReordering()
+                        }
+                    },
+                    onTap = { if (reordering) viewModel.stopReordering() },
+                )
+            }
             .systemBarsPadding(),
     ) {
         ClockHeader(
@@ -182,7 +201,15 @@ private fun HomeContent(
                                 modifier = Modifier.padding(horizontal = 28.dp),
                             )
                         }
-                        Column { favorites.forEach { rowFor(it) } }
+                        if (reordering) {
+                            ReorderableFavorites(
+                                favorites = favorites,
+                                onSwap = viewModel::swapFavorites,
+                                onDone = viewModel::stopReordering,
+                            )
+                        } else {
+                            Column { favorites.forEach { rowFor(it) } }
+                        }
                     }
                 }
 
@@ -249,6 +276,7 @@ private fun Modifier.verticalSwipe(
             fired = false
         },
         onVerticalDrag = { change, dragAmount ->
+            change.consume()
             total += dragAmount
             if (!fired) {
                 if (total < -limit) {

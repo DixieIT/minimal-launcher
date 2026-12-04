@@ -109,7 +109,7 @@ private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setT
  * fornisce un'icona a tema, altrimenti l'icona originale in bianco e nero con angoli smussati.
  */
 @Composable
-private fun AppIcon(app: AppInfo) {
+internal fun AppIcon(app: AppInfo) {
     if (app.isMonochromeLayer) {
         Box(
             modifier = Modifier
