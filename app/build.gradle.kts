@@ -16,7 +16,21 @@ android {
         versionName = "1.0"
     }
 
+    // Chiave di debug fissa (non segreta): ogni build, anche su GitHub Actions,
+    // ha la stessa firma e si installa come aggiornamento sopra la precedente.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
