@@ -13,6 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,7 +28,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,11 +43,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dixieit.minimallauncher.LauncherViewModel
 import com.dixieit.minimallauncher.R
 import com.dixieit.minimallauncher.data.AppInfo
+import com.dixieit.minimallauncher.data.STAR
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** Distanza di trascinamento che apre o chiude il cassetto delle app. */
 private val SwipeThreshold = 72.dp
@@ -50,6 +62,7 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
     val favoriteKeys by viewModel.favoriteKeys.collectAsState()
     val drawerOpen by viewModel.drawerOpen.collectAsState()
     val query by viewModel.query.collectAsState()
+    val browsing by viewModel.browsing.collectAsState()
 
     val favorites = remember(apps, favoriteKeys) {
         val byKey = apps.associateBy { it.key }
@@ -67,9 +80,10 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
             .background(Color.Black.copy(alpha = 0.35f)),
     ) {
         HomeContent(
+            apps = apps,
             favorites = favorites,
-            hasApps = apps.isNotEmpty(),
             favoriteKeys = favoriteKeys,
+            browsing = browsing,
             viewModel = viewModel,
             modifier = Modifier
                 .alpha(homeAlpha)
@@ -92,15 +106,43 @@ fun LauncherScreen(viewModel: LauncherViewModel) {
     }
 }
 
-/** Home: orologio e preferiti. Uno swipe verso l'alto apre il cassetto. */
+/**
+ * Home: orologio, preferiti e barra delle lettere a destra.
+ * Scegliendo una lettera la lista diventa quella completa, che scorre all'infinito;
+ * la stella riporta ai preferiti. Uno swipe verso l'alto apre la ricerca.
+ */
 @Composable
 private fun HomeContent(
+    apps: List<AppInfo>,
     favorites: List<AppInfo>,
-    hasApps: Boolean,
     favoriteKeys: List<String>,
+    browsing: Boolean,
     viewModel: LauncherViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val scope = rememberCoroutineScope()
+    val listState = rememberInfiniteListState(apps.size)
+    val entries = remember(apps) { LauncherViewModel.sidebarEntries(apps) }
+    val currentLetter by remember(apps, listState) {
+        derivedStateOf { if (apps.isEmpty()) STAR else apps[listState.firstVisibleItemIndex % apps.size].initial }
+    }
+
+    // Y del dito sulla sidebar mentre si trascina (null = nessun trascinamento)
+    var dragY by remember { mutableStateOf<Float?>(null) }
+    // Ultima posizione nota: evita che l'indicatore salti in alto mentre svanisce
+    var lastDragY by remember { mutableFloatStateOf(0f) }
+    val selected = if (browsing) currentLetter else STAR
+
+    val rowFor: @Composable (AppInfo) -> Unit = { app ->
+        AppRow(
+            app = app,
+            isFavorite = app.key in favoriteKeys,
+            onClick = { viewModel.launch(app) },
+            onToggleFavorite = { viewModel.toggleFavorite(app) },
+            onAppInfo = { viewModel.openAppInfo(app) },
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -115,34 +157,68 @@ private fun HomeContent(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.CenterStart,
+                .fillMaxWidth()
+                .padding(vertical = 24.dp),
         ) {
-            if (favorites.isEmpty() && hasApps) {
-                Text(
-                    text = stringResource(R.string.no_favorites),
-                    color = Color.White.copy(alpha = 0.6f),
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(horizontal = 28.dp),
+            Row(Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (browsing) {
+                        InfiniteAppList(apps = apps, listState = listState, row = rowFor)
+                    } else {
+                        if (favorites.isEmpty() && apps.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.no_favorites),
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(horizontal = 28.dp),
+                            )
+                        }
+                        Column { favorites.forEach { rowFor(it) } }
+                    }
+                }
+
+                AlphabetSidebar(
+                    entries = entries,
+                    selected = selected,
+                    onSelect = { entry ->
+                        if (entry == STAR) {
+                            viewModel.goHome()
+                        } else {
+                            viewModel.startBrowsing()
+                            scope.launch { listState.scrollToLetter(apps, entry) }
+                        }
+                    },
+                    onDrag = { y ->
+                        dragY = y
+                        if (y != null) lastDragY = y
+                    },
                 )
             }
-            Column {
-                favorites.forEach { app ->
-                    AppRow(
-                        app = app,
-                        isFavorite = app.key in favoriteKeys,
-                        onClick = { viewModel.launch(app) },
-                        onToggleFavorite = { viewModel.toggleFavorite(app) },
-                        onAppInfo = { viewModel.openAppInfo(app) },
-                    )
-                }
-            }
+
+            LetterBubble(
+                visible = dragY != null,
+                letter = selected,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset {
+                        val half = BubbleSize.toPx() / 2f
+                        IntOffset(
+                            x = -56.dp.roundToPx(),
+                            y = (lastDragY - half).roundToInt(),
+                        )
+                    },
+            )
         }
 
         Icon(
             imageVector = Icons.Rounded.KeyboardArrowUp,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
+            tint = Color.White.copy(alpha = if (browsing) 0f else 0.35f),
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(bottom = 12.dp)

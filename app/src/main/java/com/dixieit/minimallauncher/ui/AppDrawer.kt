@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -31,13 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,17 +43,11 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dixieit.minimallauncher.LauncherViewModel
 import com.dixieit.minimallauncher.R
 import com.dixieit.minimallauncher.data.AppInfo
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-
-/** Quante volte la lista viene "ripetuta": abbastanza da non arrivare mai a un bordo. */
-private const val LOOPS = 2_000
 
 private val DrawerBackground = Color(0xE6000000)
 private val FieldBackground = Color(0xFF1C1C1E)
@@ -124,8 +111,9 @@ fun AppDrawer(
                 query.isNotBlank() -> LazyColumn(Modifier.fillMaxSize()) {
                     items(results, key = { it.key }) { rowFor(it) }
                 }
-                apps.isNotEmpty() -> InfiniteAppList(
+                else -> InfiniteAppList(
                     apps = apps,
+                    listState = rememberInfiniteListState(apps.size),
                     onScrollStart = {
                         focusManager.clearFocus()
                         keyboard?.hide()
@@ -197,80 +185,47 @@ private fun SearchField(
     )
 }
 
+/** Quante volte la lista viene "ripetuta": abbastanza da non arrivare mai a un bordo. */
+internal const val LOOPS = 2_000
+
+/** Stato di una lista infinita: parte a metà della lista "ripetuta", allineata alla prima app. */
+@Composable
+internal fun rememberInfiniteListState(appCount: Int): LazyListState =
+    remember(appCount) { LazyListState(firstVisibleItemIndex = appCount * (LOOPS / 2)) }
+
+/** Scorre la lista infinita alla prima app con l'iniziale [letter], nel giro corrente. */
+internal suspend fun LazyListState.scrollToLetter(apps: List<AppInfo>, letter: String) {
+    val n = apps.size
+    if (n == 0) return
+    val offset = apps.indexOfFirst { it.initial == letter }.takeIf { it >= 0 } ?: return
+    val current = firstVisibleItemIndex
+    scrollToItem(current - current % n + offset)
+}
+
 /**
- * Lista di tutte le app che scorre all'infinito in verticale: dopo l'ultima app
- * ricomincia dalla prima. La barra delle lettere a destra fa scorrere la lista
- * fino a quella lettera e si aggiorna da sola mentre si scorre.
+ * Lista di tutte le app che scorre all'infinito in verticale:
+ * dopo l'ultima app ricomincia dalla prima.
  */
 @Composable
-private fun InfiniteAppList(
+internal fun InfiniteAppList(
     apps: List<AppInfo>,
-    onScrollStart: () -> Unit,
+    listState: LazyListState,
     row: @Composable (AppInfo) -> Unit,
+    modifier: Modifier = Modifier,
+    onScrollStart: () -> Unit = {},
 ) {
     val n = apps.size
-    // Si parte a metà della lista "ripetuta", allineati alla prima app
-    val listState = remember(n) { LazyListState(firstVisibleItemIndex = n * (LOOPS / 2)) }
-    val scope = rememberCoroutineScope()
-    val entries = remember(apps) { LauncherViewModel.sidebarEntries(apps) }
-    val firstIndexOf = remember(apps) {
-        apps.withIndex().groupBy({ it.value.initial }, { it.index }).mapValues { it.value.first() }
-    }
-
-    val currentLetter by remember(apps) {
-        derivedStateOf { apps[listState.firstVisibleItemIndex % n].initial }
-    }
-
-    var dragY by remember { mutableStateOf<Float?>(null) }
-    var lastDragY by remember { mutableFloatStateOf(0f) }
+    if (n == 0) return
 
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) onScrollStart()
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items(count = n * LOOPS, key = { it }) { index -> row(apps[index % n]) }
-            }
-
-            AlphabetSidebar(
-                entries = entries,
-                selected = currentLetter,
-                onSelect = { letter ->
-                    val offset = firstIndexOf[letter] ?: return@AlphabetSidebar
-                    val current = listState.firstVisibleItemIndex
-                    val target = current - current % n + offset
-                    scope.launch { listState.scrollToItem(target) }
-                },
-                onDrag = { y ->
-                    dragY = y
-                    if (y != null) {
-                        lastDragY = y
-                        onScrollStart()
-                    }
-                },
-            )
-        }
-
-        LetterBubble(
-            visible = dragY != null,
-            letter = currentLetter,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset {
-                    val half = BubbleSize.toPx() / 2f
-                    IntOffset(
-                        x = -56.dp.roundToPx(),
-                        y = (lastDragY - half).roundToInt(),
-                    )
-                },
-        )
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items(count = n * LOOPS, key = { it }) { index -> row(apps[index % n]) }
     }
 }

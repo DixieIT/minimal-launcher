@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -101,10 +102,11 @@ fun AppRow(
 private val IconShape = RoundedCornerShape(30)
 private val IconTile = Color(0xFF26262A)
 private val IconGlyph = Color(0xFFE6E6E6)
+private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * Icona arrotondata in stile scuro: sagoma chiara su tassello scuro quando l'app
- * fornisce un'icona a tema, altrimenti l'icona originale ritagliata con angoli smussati.
+ * fornisce un'icona a tema, altrimenti l'icona originale in bianco e nero con angoli smussati.
  */
 @Composable
 private fun AppIcon(app: AppInfo) {
@@ -127,6 +129,7 @@ private fun AppIcon(app: AppInfo) {
         Image(
             bitmap = app.icon,
             contentDescription = null,
+            colorFilter = GrayscaleFilter,
             modifier = Modifier
                 .size(34.dp)
                 .clip(IconShape),

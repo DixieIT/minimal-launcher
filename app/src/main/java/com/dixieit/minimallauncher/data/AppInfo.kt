@@ -6,6 +6,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import java.text.Normalizer
 
+/** Voce della barra laterale che mostra i preferiti. */
+const val STAR = "☆"
+
 /** Gruppo usato per le app il cui nome non inizia con una lettera. */
 const val OTHER = "#"
 

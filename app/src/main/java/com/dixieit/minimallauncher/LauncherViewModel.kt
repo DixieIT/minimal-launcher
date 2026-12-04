@@ -12,6 +12,7 @@ import com.dixieit.minimallauncher.data.AppInfo
 import com.dixieit.minimallauncher.data.AppRepository
 import com.dixieit.minimallauncher.data.FavoritesStore
 import com.dixieit.minimallauncher.data.OTHER
+import com.dixieit.minimallauncher.data.STAR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** true quando il cassetto con ricerca e lista completa è aperto (swipe verso l'alto). */
     private val _drawerOpen = MutableStateFlow(false)
     val drawerOpen: StateFlow<Boolean> = _drawerOpen.asStateFlow()
+
+    /** true quando in home si scorre la lista completa (scelta una lettera dalla sidebar). */
+    private val _browsing = MutableStateFlow(false)
+    val browsing: StateFlow<Boolean> = _browsing.asStateFlow()
 
     /** Testo digitato nella barra di ricerca del cassetto. */
     private val _query = MutableStateFlow("")
@@ -74,9 +79,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _drawerOpen.value = true
     }
 
-    /** Chiude il cassetto e azzera la ricerca: si torna alla home con i preferiti. */
+    fun startBrowsing() {
+        _browsing.value = true
+    }
+
+    /** Chiude il cassetto, azzera la ricerca e torna ai preferiti. */
     fun goHome() {
         _drawerOpen.value = false
+        _browsing.value = false
         _query.value = ""
     }
 
@@ -119,11 +129,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
-        /** Voci della barra laterale: iniziali presenti, con "#" in fondo. */
+        /** Voci della barra laterale: stella dei preferiti, iniziali presenti e "#" in fondo. */
         fun sidebarEntries(apps: List<AppInfo>): List<String> {
             val initials = apps.map { it.initial }.distinct()
             val letters = initials.filter { it != OTHER }.sorted()
             return buildList {
+                add(STAR)
                 addAll(letters)
                 if (OTHER in initials) add(OTHER)
             }
