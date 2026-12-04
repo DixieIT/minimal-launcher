@@ -18,8 +18,6 @@ data class AppInfo(
     val component: ComponentName,
     val user: UserHandle,
     val icon: ImageBitmap,
-    /** true se l'icona è già un livello monocromatico (icone a tema Android 13+). */
-    val isMonochromeLayer: Boolean,
 ) {
     /** Chiave stabile, usata per i preferiti e come key delle liste. */
     val key: String = "${component.flattenToString()}|${user.hashCode()}"
