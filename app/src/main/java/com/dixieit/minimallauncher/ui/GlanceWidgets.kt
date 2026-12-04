@@ -218,6 +218,14 @@ private fun MusicWidget(resumeTick: Int) {
     val playing = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
     val controls = active.transportControls
 
+    // Comandi che la sessione dichiara di supportare (es. niente "avanti" negli spot o nelle dirette)
+    val actions = playback?.actions ?: 0L
+    fun supports(action: Long) = actions and action != 0L
+    val canPrevious = supports(PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+    val canNext = supports(PlaybackState.ACTION_SKIP_TO_NEXT)
+    val canToggle = supports(PlaybackState.ACTION_PLAY_PAUSE) ||
+        supports(if (playing) PlaybackState.ACTION_PAUSE else PlaybackState.ACTION_PLAY)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -256,21 +264,30 @@ private fun MusicWidget(resumeTick: Int) {
             }
         }
         Spacer(Modifier.width(4.dp))
-        MediaButton(PreviousIcon) { controls.skipToPrevious() }
-        MediaButton(if (playing) PauseIcon else PlayIcon, big = true) {
+        MediaButton(PreviousIcon, enabled = canPrevious) { controls.skipToPrevious() }
+        MediaButton(if (playing) PauseIcon else PlayIcon, big = true, enabled = canToggle) {
             if (playing) controls.pause() else controls.play()
         }
-        MediaButton(NextIcon) { controls.skipToNext() }
+        MediaButton(NextIcon, enabled = canNext) { controls.skipToNext() }
     }
 }
 
 @Composable
-private fun MediaButton(icon: ImageVector, big: Boolean = false, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(if (big) 44.dp else 38.dp)) {
+private fun MediaButton(
+    icon: ImageVector,
+    big: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(if (big) 44.dp else 38.dp),
+    ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
+            tint = Color.White.copy(alpha = if (enabled) 0.85f else 0.2f),
             modifier = Modifier.size(if (big) 28.dp else 22.dp),
         )
     }
