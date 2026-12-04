@@ -218,7 +218,7 @@ private fun MusicWidget(resumeTick: Int) {
     val playing = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING
     val controls = active.transportControls
 
-    // Comandi che la sessione dichiara di supportare (es. niente "avanti" negli spot o nelle dirette)
+    // Comandi che la sessione dichiara di supportare (es. niente "avanti" nei video brevi o nelle dirette)
     val actions = playback?.actions ?: 0L
     fun supports(action: Long) = actions and action != 0L
     val canPrevious = supports(PlaybackState.ACTION_SKIP_TO_PREVIOUS)
@@ -264,11 +264,14 @@ private fun MusicWidget(resumeTick: Int) {
             }
         }
         Spacer(Modifier.width(4.dp))
-        MediaButton(PreviousIcon, enabled = canPrevious) { controls.skipToPrevious() }
-        MediaButton(if (playing) PauseIcon else PlayIcon, big = true, enabled = canToggle) {
-            if (playing) controls.pause() else controls.play()
+        // Come i widget di sistema: i comandi non supportati non vengono mostrati
+        if (canPrevious) MediaButton(PreviousIcon) { controls.skipToPrevious() }
+        if (canToggle) {
+            MediaButton(if (playing) PauseIcon else PlayIcon, big = true) {
+                if (playing) controls.pause() else controls.play()
+            }
         }
-        MediaButton(NextIcon, enabled = canNext) { controls.skipToNext() }
+        if (canNext) MediaButton(NextIcon) { controls.skipToNext() }
     }
 }
 
