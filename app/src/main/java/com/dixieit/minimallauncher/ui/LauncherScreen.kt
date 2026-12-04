@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -151,8 +152,10 @@ private fun HomeContent(
         ClockHeader(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 40.dp, bottom = 16.dp),
+                .padding(top = 40.dp, bottom = 12.dp),
         )
+
+        GlanceWidgets(Modifier.fillMaxWidth())
 
         Box(
             modifier = Modifier
@@ -165,7 +168,8 @@ private fun HomeContent(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    contentAlignment = Alignment.CenterStart,
+                    // Preferiti un po' sotto il centro, più comodi da raggiungere col pollice
+                    contentAlignment = if (browsing) Alignment.CenterStart else BiasAlignment(-1f, 0.3f),
                 ) {
                     if (browsing) {
                         InfiniteAppList(apps = apps, listState = listState, row = rowFor)

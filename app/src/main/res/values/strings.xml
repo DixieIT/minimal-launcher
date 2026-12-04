@@ -9,4 +9,8 @@
     <string name="launch_failed">Impossibile aprire l\'app</string>
     <string name="search_hint">Cerca app</string>
     <string name="no_results">Nessuna app trovata</string>
+    <string name="today">Oggi</string>
+    <string name="tomorrow">Domani</string>
+    <string name="now">Ora</string>
+    <string name="enable_music_widget">♪  Tocca per attivare il widget musica</string>
 </resources>
