@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-const val MAX_FAVORITES = 5
+const val MAX_FAVORITES = 6
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 

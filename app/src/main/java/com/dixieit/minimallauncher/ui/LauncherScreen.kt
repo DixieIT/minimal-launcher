@@ -169,7 +169,7 @@ private fun HomeContent(
                         .weight(1f)
                         .fillMaxHeight(),
                     // Preferiti un po' sotto il centro, più comodi da raggiungere col pollice
-                    contentAlignment = if (browsing) Alignment.CenterStart else BiasAlignment(-1f, 0.3f),
+                    contentAlignment = if (browsing) Alignment.CenterStart else BiasAlignment(-1f, 0.12f),
                 ) {
                     if (browsing) {
                         InfiniteAppList(apps = apps, listState = listState, row = rowFor)
