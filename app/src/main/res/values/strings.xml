@@ -7,4 +7,6 @@
     <string name="favorites_full">Puoi avere al massimo 5 preferiti</string>
     <string name="no_favorites">Tieni premuto su un\'app per aggiungerla ai preferiti</string>
     <string name="launch_failed">Impossibile aprire l\'app</string>
+    <string name="search_hint">Cerca app</string>
+    <string name="no_results">Nessuna app trovata</string>
 </resources>

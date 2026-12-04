@@ -12,7 +12,6 @@ import com.dixieit.minimallauncher.data.AppInfo
 import com.dixieit.minimallauncher.data.AppRepository
 import com.dixieit.minimallauncher.data.FavoritesStore
 import com.dixieit.minimallauncher.data.OTHER
-import com.dixieit.minimallauncher.data.STAR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,9 +34,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _favoriteKeys = MutableStateFlow(favoritesStore.load() ?: emptyList())
     val favoriteKeys: StateFlow<List<String>> = _favoriteKeys.asStateFlow()
 
-    /** Voce attiva della barra laterale: "☆" oppure una lettera. */
-    private val _selection = MutableStateFlow(STAR)
-    val selection: StateFlow<String> = _selection.asStateFlow()
+    /** true quando il cassetto con ricerca e lista completa è aperto (swipe verso l'alto). */
+    private val _drawerOpen = MutableStateFlow(false)
+    val drawerOpen: StateFlow<Boolean> = _drawerOpen.asStateFlow()
+
+    /** Testo digitato nella barra di ricerca del cassetto. */
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
 
     private var loadJob: Job? = null
 
@@ -64,18 +67,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     repository.defaultFavorites(list, MAX_FAVORITES)
                 }
             }
-            // Se la lettera selezionata non esiste più (app disinstallata) torna ai preferiti
-            val current = _selection.value
-            if (current != STAR && list.none { it.initial == current }) _selection.value = STAR
         }
     }
 
-    fun select(entry: String) {
-        _selection.value = entry
+    fun openDrawer() {
+        _drawerOpen.value = true
     }
 
-    fun showFavorites() {
-        _selection.value = STAR
+    /** Chiude il cassetto e azzera la ricerca: si torna alla home con i preferiti. */
+    fun goHome() {
+        _drawerOpen.value = false
+        _query.value = ""
+    }
+
+    fun setQuery(text: String) {
+        _query.value = text
     }
 
     fun toggleFavorite(app: AppInfo) {
@@ -99,12 +105,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         } catch (e: Exception) {
             Toast.makeText(getApplication(), R.string.launch_failed, Toast.LENGTH_SHORT).show()
         }
-        showFavorites()
+        goHome()
     }
 
     fun openAppInfo(app: AppInfo) {
         runCatching { launcherApps.startAppDetailsActivity(app.component, app.user, null, null) }
-        showFavorites()
+        goHome()
     }
 
     override fun onCleared() {
@@ -113,15 +119,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
-        /** Voci della barra laterale: stella + iniziali presenti, con "#" in fondo. */
+        /** Voci della barra laterale: iniziali presenti, con "#" in fondo. */
         fun sidebarEntries(apps: List<AppInfo>): List<String> {
             val initials = apps.map { it.initial }.distinct()
             val letters = initials.filter { it != OTHER }.sorted()
             return buildList {
-                add(STAR)
                 addAll(letters)
                 if (OTHER in initials) add(OTHER)
             }
+        }
+
+        /** App che corrispondono alla ricerca: prima quelle il cui nome inizia col testo. */
+        fun search(apps: List<AppInfo>, query: String): List<AppInfo> {
+            val q = AppInfo.normalize(query)
+            if (q.isEmpty()) return apps
+            val (prefix, other) = apps
+                .filter { app -> app.searchKey.contains(q) }
+                .partition { app -> app.searchKey.startsWith(q) || app.searchKey.split(' ').any { it.startsWith(q) } }
+            return prefix + other
         }
     }
 }

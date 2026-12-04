@@ -29,12 +29,13 @@ class AppRepository(private val context: Context) {
             .filter { it.componentName.packageName != context.packageName }
             .mapNotNull { info ->
                 runCatching {
-                    val bitmap = IconRenderer.render(info.getIcon(0), iconSizePx)
+                    val (bitmap, isMono) = IconRenderer.render(info.getIcon(0), iconSizePx)
                     AppInfo(
                         label = info.label?.toString()?.trim().orEmpty().ifEmpty { info.componentName.packageName },
                         component = info.componentName,
                         user = info.user,
                         icon = bitmap.asImageBitmap(),
+                        isMonochromeLayer = isMono,
                     )
                 }.getOrNull()
             }

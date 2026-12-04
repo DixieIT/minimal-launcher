@@ -29,14 +29,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Premere Home mentre il launcher è già aperto (singleTask) riporta ai preferiti. */
+    /** Premere Home mentre il launcher è già aperto (singleTask) chiude il cassetto e torna ai preferiti. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        viewModel.showFavorites()
+        viewModel.goHome()
     }
 
     override fun onStop() {
         super.onStop()
-        viewModel.showFavorites()
+        viewModel.goHome()
     }
 }
